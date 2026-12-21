@@ -64,6 +64,9 @@ main{padding:8px}
 .dot{width:10px;height:10px;border-radius:50%;border:1px solid #0005;flex:none}
 .plus,.minus{position:absolute;top:3px;right:3px;min-height:28px;width:28px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;line-height:1;z-index:1}
 .minus{right:auto;left:3px}
+.part.done{order:1}
+.part.vanish{animation:vanish .33s ease-in forwards;pointer-events:none}
+@keyframes vanish{0%{transform:none}12%{transform:rotate(-5deg)}24%{transform:rotate(5deg)}36%{transform:rotate(-3deg)}48%{transform:rotate(0);opacity:1}100%{transform:scale(.15);opacity:0}}
 .part.done{border-color:var(--ok);background:light-dark(#eaf7ef,#13261a)}
 .part.done .need{color:var(--ok)}
 .part.done .pic{opacity:.45}
@@ -109,7 +112,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 11 (kompakte Ansicht).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 12 (fertige Teile wandern nach unten).</p>
 </div></main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hell" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer></filter></svg>
@@ -167,7 +170,7 @@ async function pump(){
 /* helle Teile (weiß, hellgrau, transparent): Schattierung verstärken, damit Kanten sichtbar werden */
 const light=rgb=>{const n=parseInt(rgb,16);return .299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255)>185};
 
-let cur=null,left={},hist=[];
+let cur=null,left={},hist=[];const vanishing=new Set();
 
 const norm=n=>{n=String(n).trim();return /-\d+$/.test(n)?n:n+'-1'};
 
@@ -239,7 +242,7 @@ function render(){
   if(!cur)return;let tot=0,got=0,done=0;
   for(const p of cur.parts){const l=left[p.id];tot+=p.qty;got+=p.qty-l;if(!l)done++;
     const el=$('grid').querySelector(`[data-id="${CSS.escape(p.id)}"]`);
-    el.querySelector('[data-n]').textContent=l;el.classList.toggle('done',l===0);
+    el.querySelector('[data-n]').textContent=l;el.classList.toggle('done',l===0&&!vanishing.has(p.id));
     el.setAttribute('aria-label',`${p.name}, ${p.color}: noch ${l} von ${p.qty}`)}
   $('fill').style.width=(tot?got/tot*100:0)+'%';
   const n=cur.parts.length,pc=(a,b)=>b?Math.floor(a/b*100):0;
@@ -253,7 +256,14 @@ function render(){
 function change(id,d){
   const p=cur.parts.find(x=>x.id===id);if(!p)return;
   const v=Math.max(0,Math.min(p.qty,left[id]+d));if(v===left[id])return;
-  hist.push([id,left[id]]);left[id]=v;render();
+  const was=left[id];hist.push([id,was]);left[id]=v;
+  /* Teil komplett: kurz wackeln und schrumpfen (330 ms), dann wandert es nach unten */
+  if(v===0&&was>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const el=$('grid').querySelector(`[data-id="${CSS.escape(id)}"]`);
+    vanishing.add(id);el.classList.add('vanish');
+    setTimeout(()=>{vanishing.delete(id);el.classList.remove('vanish');render()},330);
+  }
+  render();
 }
 
 function renderRecent(){
