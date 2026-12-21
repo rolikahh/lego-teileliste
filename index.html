@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffcf1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Teile-Abhakliste</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#121212);--card:light-dark(#fff,#1e1e1e);--ink:light-dark(#151515,#f2f2f2);--mute:light-dark(#62625c,#a9a9a2);--line:light-dark(#e2e1da,#333);--yel:#ffcf1f;--red:#d6261c;--ok:#1f9d55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--yel);color:#151515;padding:20px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 4px;font-weight:800}
+header p{margin:0 0 14px;max-width:60ch}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input{font:inherit;font-size:18px;padding:10px 14px;border:3px solid #151515;border-radius:10px;width:11em;background:#fff;color:#151515}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:3px solid #151515;background:#151515;color:#fff;cursor:pointer}
+button.alt{background:transparent;color:inherit;border-color:currentColor}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.part:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#msg{margin:10px 0 0;font-weight:600}
+#recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#recent button{min-height:36px;padding:4px 12px;font-size:14px;background:#fff;color:#151515;border-width:2px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
+.bar .wrap{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
+.sethead{display:flex;gap:12px;align-items:center}
+.sethead img{width:64px;height:48px;object-fit:contain;background:#fff;border-radius:8px}
+.set{font-weight:800;font-size:19px;line-height:1.2}
+.sub{font-size:13px;color:var(--mute)}
+.prog{flex:1 1 220px}
+.track{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.fill{height:100%;background:var(--ok);width:0;transition:width .25s}
+.ptxt{font-size:14px;color:var(--mute);margin-top:3px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools label{display:flex;gap:6px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+.tools input{width:20px;height:20px;padding:0}
+main{padding:16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.part{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;text-align:center;transition:transform .08s,border-color .2s}
+.part:active{transform:scale(.97)}
+.pic{height:100px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;background:#fff;border-radius:10px}
+.pic img{max-width:100%;max-height:96px;object-fit:contain}
+.need{font-size:40px;font-weight:800;line-height:1}
+.of{font-size:14px;color:var(--mute)}
+.num{font-weight:600;margin-top:6px;font-size:15px;overflow-wrap:anywhere}
+.name{font-size:13px;color:var(--mute);line-height:1.3}
+.col{display:inline-flex;gap:5px;align-items:center;font-size:13px;margin-top:4px}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid #0005;flex:none}
+.plus{position:absolute;top:6px;right:6px;min-height:36px;width:36px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;z-index:1}
+.part.done{border-color:var(--ok);background:light-dark(#eaf7ef,#13261a)}
+.part.done .need{color:var(--ok)}
+.part.done .pic{opacity:.45}
+.check{display:none;position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:var(--ok);color:#fff;align-items:center;justify-content:center;z-index:1}
+.part.done .check{display:flex}
+.hide-done .part.done{display:none}
+.note{color:var(--mute);font-size:14px;max-width:70ch;margin:20px 0 0}
+.note a{color:inherit}
+dialog{border:0;border-radius:16px;padding:20px;max-width:min(92vw,480px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 8px;font-size:22px}
+dialog input{width:100%;margin:8px 0 12px}
+dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>Teile-Abhakliste</h1>
+    <button class="alt" id="keybtn" type="button">Schlüssel</button>
+  </div>
+  <p>Setnummer eingeben, Teile suchen und jedes gefundene Stück antippen. Die Zahl zählt herunter, die Gesamtmenge bleibt darunter stehen.</p>
+  <form id="f">
+    <input id="setnr" autocomplete="off" placeholder="z. B. 40025" aria-label="Setnummer">
+    <button type="submit" id="go">Teileliste laden</button>
+  </form>
+  <div id="msg" role="status"></div>
+  <div id="recent"></div>
+</div></header>
+
+<div class="bar" id="bar" hidden><div class="wrap">
+  <div class="sethead"><img id="setimg" alt=""><div><div class="set" id="settitle"></div><div class="sub" id="setsub"></div></div></div>
+  <div class="prog"><div class="track"><div class="fill" id="fill"></div></div><div class="ptxt" id="ptxt"></div></div>
+  <div class="tools">
+    <label><input type="checkbox" id="hidedone"> Fertige ausblenden</label>
+    <button class="alt" id="undo" type="button">Rückgängig</button>
+    <button class="alt" id="reset" type="button">Zurücksetzen</button>
+  </div>
+</div></div>
+
+<main><div class="wrap">
+  <div id="grid"></div>
+  <p class="note">Antippen zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline.</p>
+</div></main>
+
+<dialog id="dlg">
+  <form method="dialog" id="kf">
+    <h2>Rebrickable-Schlüssel</h2>
+    <p class="sub">Der Schlüssel wird nur in diesem Browser auf diesem Gerät gespeichert und nur an rebrickable.com geschickt. Er steht nicht im Code.</p>
+    <input id="key" type="password" autocomplete="off" placeholder="API-Schlüssel einfügen" aria-label="API-Schlüssel">
+    <div class="row">
+      <button class="alt" type="button" id="kdel">Löschen</button>
+      <button class="alt" type="button" id="kcancel">Abbrechen</button>
+      <button type="submit" id="ksave">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const API='https://rebrickable.com/api/v3/lego/';
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getKey=()=>LS.get('rb-key','');
+
+/* Ersatzbild, wenn Rebrickable kein Foto hat: Platte in der Teilefarbe */
+const fallback=rgb=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><rect x="10" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="34" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="58" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="2" y="10" width="76" height="22" rx="2" fill="#${rgb}" stroke="#0006"/></svg>`);
+
+let cur=null,left={},hist=[];
+
+const norm=n=>{n=String(n).trim();return /-\d+$/.test(n)?n:n+'-1'};
+
+async function rb(url){
+  const k=getKey();
+  const u=url+(url.includes('?')?'&':'?')+'key='+encodeURIComponent(k);
+  const r=await fetch(u);
+  if(r.status===401||r.status===403)throw new Error('Der Schlüssel wurde abgelehnt. Bitte unter „Schlüssel“ prüfen.');
+  if(r.status===404)throw new Error('notfound');
+  if(r.status===429)throw new Error('Zu viele Anfragen. Bitte ein paar Sekunden warten.');
+  if(!r.ok)throw new Error('Rebrickable antwortet mit Fehler '+r.status+'.');
+  return r.json();
+}
+
+async function fetchSet(num){
+  const info=await rb(API+'sets/'+encodeURIComponent(num)+'/');
+  let parts=[],next=API+'sets/'+encodeURIComponent(num)+'/parts/?page_size=1000';
+  while(next){const d=await rb(next);parts=parts.concat(d.results);next=d.next?d.next.replace(/[?&]key=[^&]*/,''):null}
+  /* gleiche Teile in gleicher Farbe zusammenfassen, Ersatzteile weglassen */
+  const map=new Map();
+  for(const p of parts){if(p.is_spare)continue;
+    const id=p.part.part_num+'_'+p.color.id;
+    const e=map.get(id)||{id,num:p.part.part_num,el:p.element_id||'',name:p.part.name,img:p.part_img_url||'',color:p.color.name,rgb:p.color.rgb||'cccccc',qty:0};
+    e.qty+=p.quantity;map.set(id,e)}
+  const list=[...map.values()].sort((a,b)=>a.color.localeCompare(b.color)||a.name.localeCompare(b.name));
+  return {num:info.set_num,name:info.name,year:info.year,img:info.set_img_url||'',parts:list,loaded:Date.now()};
+}
+
+async function load(input){
+  const num=norm(input);if(num==='-1')return;
+  $('msg').textContent='';
+  let s=LS.get('set-'+num,null);
+  if(!s){
+    if(!getKey()){$('msg').textContent='Bitte zuerst oben rechts unter „Schlüssel“ deinen Rebrickable-API-Schlüssel eintragen.';$('dlg').showModal();return}
+    $('go').disabled=true;$('msg').textContent='Lade Teileliste für '+num+' …';
+    try{s=await fetchSet(num);LS.set('set-'+num,s)}
+    catch(e){$('msg').textContent=e.message==='notfound'?`Set ${num} wurde bei Rebrickable nicht gefunden.`:(e instanceof TypeError?'Keine Verbindung zu Rebrickable. Bist du online?':e.message);return}
+    finally{$('go').disabled=false}
+    $('msg').textContent='';
+  }
+  show(s);
+}
+
+function show(s){
+  cur=s;hist=[];
+  const saved=LS.get('prog-'+s.num,{});
+  left={};for(const p of s.parts)left[p.id]=p.id in saved?Math.min(saved[p.id],p.qty):p.qty;
+  const rec=LS.get('recent',[]).filter(x=>x.num!==s.num);rec.unshift({num:s.num,name:s.name});LS.set('recent',rec.slice(0,8));renderRecent();
+  $('setnr').value=s.num.replace(/-1$/,'');
+  $('settitle').textContent=s.num+' · '+s.name;
+  $('setsub').textContent=s.year?('Jahr '+s.year):'';
+  $('setimg').hidden=!s.img;if(s.img)$('setimg').src=s.img;
+  $('bar').hidden=false;
+  $('grid').innerHTML=s.parts.map(p=>`<div class="part" role="button" tabindex="0" data-id="${esc(p.id)}">
+    <span class="check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none"/></svg></span>
+    <button class="plus" type="button" data-plus="${esc(p.id)}" aria-label="Ein Stück zurücklegen">+</button>
+    <div class="pic"><img loading="lazy" alt="" src="${esc(p.img||fallback(p.rgb))}" data-fb="${esc(fallback(p.rgb))}"></div>
+    <div class="need" data-n></div><div class="of">von ${p.qty}</div>
+    <div class="num">${esc(p.num)}${p.el?` <span class="of">· ${esc(p.el)}</span>`:''}</div>
+    <div class="name">${esc(p.name)}</div>
+    <div class="col"><span class="dot" style="background:#${esc(p.rgb)}"></span>${esc(p.color)}</div>
+  </div>`).join('');
+  $('grid').querySelectorAll('img').forEach(i=>i.addEventListener('error',()=>{if(i.src!==i.dataset.fb)i.src=i.dataset.fb},{once:true}));
+  render();
+}
+
+function render(){
+  if(!cur)return;let tot=0,got=0,done=0;
+  for(const p of cur.parts){const l=left[p.id];tot+=p.qty;got+=p.qty-l;if(!l)done++;
+    const el=$('grid').querySelector(`[data-id="${CSS.escape(p.id)}"]`);
+    el.querySelector('[data-n]').textContent=l;el.classList.toggle('done',l===0);
+    el.setAttribute('aria-label',`${p.name}, ${p.color}: noch ${l} von ${p.qty}`)}
+  $('fill').style.width=(tot?got/tot*100:0)+'%';
+  $('ptxt').textContent=`${got} von ${tot} Teilen gefunden · ${done} von ${cur.parts.length} Sorten fertig`;
+  $('undo').disabled=!hist.length;
+  LS.set('prog-'+cur.num,left);
+}
+
+function change(id,d){
+  const p=cur.parts.find(x=>x.id===id);if(!p)return;
+  const v=Math.max(0,Math.min(p.qty,left[id]+d));if(v===left[id])return;
+  hist.push([id,left[id]]);left[id]=v;render();
+}
+
+function renderRecent(){
+  const r=LS.get('recent',[]);
+  $('recent').innerHTML=r.map(x=>`<button type="button" data-set="${esc(x.num)}">${esc(x.num.replace(/-1$/,''))} ${esc(x.name)}</button>`).join('');
+}
+
+$('grid').addEventListener('click',e=>{
+  const pl=e.target.closest('[data-plus]');if(pl){change(pl.dataset.plus,1);return}
+  const c=e.target.closest('.part');if(c)change(c.dataset.id,-1);
+});
+$('grid').addEventListener('keydown',e=>{const c=e.target.closest('.part');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();change(c.dataset.id,-1)}});
+$('recent').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(b)load(b.dataset.set)});
+$('f').addEventListener('submit',e=>{e.preventDefault();load($('setnr').value)});
+$('undo').addEventListener('click',()=>{const h=hist.pop();if(h){left[h[0]]=h[1];render()}});
+let armed=0;
+$('reset').addEventListener('click',()=>{
+  if(!armed){armed=1;$('reset').textContent='Wirklich zurücksetzen?';setTimeout(()=>{armed=0;$('reset').textContent='Zurücksetzen'},3000);return}
+  armed=0;$('reset').textContent='Zurücksetzen';hist=[];for(const p of cur.parts)left[p.id]=p.qty;render();
+});
+$('hidedone').addEventListener('change',e=>$('grid').classList.toggle('hide-done',e.target.checked));
+
+$('keybtn').addEventListener('click',()=>{$('key').value=getKey();$('dlg').showModal()});
+$('kcancel').addEventListener('click',()=>$('dlg').close());
+$('kdel').addEventListener('click',()=>{try{localStorage.removeItem('rb-key')}catch(e){};$('key').value='';$('dlg').close();$('msg').textContent='Schlüssel gelöscht.'});
+$('kf').addEventListener('submit',()=>{const k=$('key').value.trim();if(k){LS.set('rb-key',k);$('msg').textContent='Schlüssel gespeichert. Jetzt eine Setnummer eingeben.'}});
+
+renderRecent();
+const last=LS.get('recent',[])[0];
+if(last)load(last.num);else if(!getKey())$('msg').textContent='Zum Start oben rechts unter „Schlüssel“ deinen Rebrickable-API-Schlüssel eintragen.';
+}
+</script>
+</body>
+</html>
