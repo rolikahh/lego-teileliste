@@ -31,8 +31,12 @@ button:focus-visible,input:focus-visible,.part:focus-visible{outline:3px solid v
 .sethead img{width:64px;height:48px;object-fit:contain;background:#fff;border-radius:8px}
 .set{font-weight:800;font-size:19px;line-height:1.2}
 .sub{font-size:13px;color:var(--mute)}
-.prog{flex:1 1 220px}
-.track{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.prog{flex:1 1 100%}
+.track{position:relative;height:34px;border-radius:10px;background:var(--line);overflow:hidden}
+.t2{height:26px;margin-top:6px}.t2 .fill{background:#2a7de1}.t2 .tlab{font-size:14px}
+.toolbar{padding:10px 16px 0}
+@media(max-width:600px){.sethead img{display:none}.set{font-size:16px}.bar{padding:8px 12px}}
+.tlab{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:var(--ink);text-shadow:0 0 4px var(--bg)}
 .fill{height:100%;background:var(--ok);width:0;transition:width .25s}
 .ptxt{font-size:14px;color:var(--mute);margin-top:3px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -88,17 +92,20 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <div class="bar" id="bar" hidden><div class="wrap">
   <div class="sethead"><img id="setimg" alt=""><div><div class="set" id="settitle"></div><div class="sub" id="setsub"></div></div></div>
-  <div class="prog"><div class="track"><div class="fill" id="fill"></div></div><div class="ptxt" id="ptxt"></div></div>
-  <div class="tools">
+  <div class="prog">
+    <div class="track"><div class="fill" id="fill"></div><div class="tlab" id="tlab"></div></div>
+    <div class="track t2"><div class="fill" id="fill2"></div><div class="tlab" id="tlab2"></div></div>
+  </div>
+</div></div>
+<div class="toolbar" id="toolbar" hidden><div class="wrap tools">
     <label><input type="checkbox" id="hidedone"> Fertige ausblenden</label>
     <button class="alt" id="undo" type="button">Rückgängig</button>
     <button class="alt" id="reset" type="button">Zurücksetzen</button>
-  </div>
 </div></div>
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 8 (Hinweis bei Foto in anderer Farbe).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 10 (Balken für Teile und Sorten).</p>
 </div></main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hell" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer></filter></svg>
@@ -209,7 +216,7 @@ function show(s){
   $('settitle').textContent=s.num+' · '+s.name;
   $('setsub').textContent=s.year?('Jahr '+s.year):'';
   $('setimg').hidden=!s.img;if(s.img)$('setimg').src=s.img;
-  $('bar').hidden=false;
+  $('bar').hidden=false;$('toolbar').hidden=false;
   $('grid').innerHTML=s.parts.map(p=>`<div class="part" role="button" tabindex="0" data-id="${esc(p.id)}">
     <span class="check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none"/></svg></span>
     <button class="minus" type="button" data-minus="${esc(p.id)}" aria-label="Ein Stück gefunden">−</button>
@@ -231,7 +238,10 @@ function render(){
     el.querySelector('[data-n]').textContent=l;el.classList.toggle('done',l===0);
     el.setAttribute('aria-label',`${p.name}, ${p.color}: noch ${l} von ${p.qty}`)}
   $('fill').style.width=(tot?got/tot*100:0)+'%';
-  $('ptxt').textContent=`${got} von ${tot} Teilen gefunden · ${done} von ${cur.parts.length} Sorten fertig`;
+  const n=cur.parts.length,pc=(a,b)=>b?Math.floor(a/b*100):0;
+  $('tlab').textContent=`Teile: ${got} von ${tot} · ${pc(got,tot)} %`;
+  $('fill2').style.width=pc(done,n)+'%';
+  $('tlab2').textContent=`Sorten: ${done} von ${n} fertig · ${pc(done,n)} %`;
   $('undo').disabled=!hist.length;
   LS.set('prog-'+cur.num,left);
 }
