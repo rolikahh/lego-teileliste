@@ -94,7 +94,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 3 (Fotos).</p>
+  <p class="note">Antippen zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 4 (Fotos, X bei fehlendem Foto).</p>
 </div></main>
 
 <dialog id="dlg">
@@ -118,8 +118,8 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const getKey=()=>LS.get('rb-key','');
 
-/* Ersatzbild, wenn Rebrickable kein Foto hat: Platte in der Teilefarbe */
-const fallback=rgb=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><rect x="10" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="34" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="58" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="2" y="10" width="76" height="22" rx="2" fill="#${rgb}" stroke="#0006"/></svg>`);
+/* Ersatzbild, wenn kein Foto gefunden wird: großes X */
+const fallback=()=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M18 18L82 82M82 18L18 82" stroke="#d6261c" stroke-width="12" stroke-linecap="round"/></svg>');
 
 /* Bildquellen der Reihe nach: Rebrickable-Foto, Elementfoto, Rendering, Zeichnung */
 const CDN='https://cdn.rebrickable.com/media/parts/';
