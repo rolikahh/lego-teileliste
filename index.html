@@ -45,6 +45,8 @@ main{padding:16px}
 .pic{height:130px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;background:#fff;border-radius:10px}
 .pic img{max-width:100%;max-height:126px;object-fit:contain}
 .pic img.light{filter:url(#hell)}
+.pic{position:relative}
+.other{position:absolute;left:4px;right:4px;bottom:4px;background:var(--red);color:#fff;font-size:12px;font-weight:600;line-height:1.25;padding:3px 6px;border-radius:6px}
 .need{font-size:40px;font-weight:800;line-height:1}
 .of{font-size:14px;color:var(--mute)}
 .num{font-weight:600;margin-top:6px;font-size:15px;overflow-wrap:anywhere}
@@ -96,7 +98,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 7 (bessere Bildsuche, helle Teile kontrastreicher).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 8 (Hinweis bei Foto in anderer Farbe).</p>
 </div></main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hell" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer></filter></svg>
@@ -126,23 +128,26 @@ const fallback=()=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://
 
 /* Bildquellen der Reihe nach: Rebrickable-Foto, Elementfoto, Rendering, Zeichnung */
 const CDN='https://cdn.rebrickable.com/media/parts/';
-const srcs=p=>[...new Set([imgCache[p.id],p.img,p.el&&CDN+'elements/'+encodeURIComponent(p.el)+'.jpg',p.cid!=null&&CDN+'ldraw/'+p.cid+'/'+encodeURIComponent(p.num)+'.png'].filter(Boolean))];
+const cached=id=>{const c=imgCache[id];return c&&!c.other?(c.url||c):null};
+const srcs=p=>[...new Set([cached(p.id),p.img,p.el&&CDN+'elements/'+encodeURIComponent(p.el)+'.jpg',p.cid!=null&&CDN+'ldraw/'+p.cid+'/'+encodeURIComponent(p.num)+'.png'].filter(Boolean))];
 const imgCache=LS.get('img-cache',{});
 /* Kein Bild gefunden: bei Rebrickable nachfragen, erst Foto in dieser Farbe, dann in irgendeiner Farbe.
    Eine Anfrage pro Sekunde, damit Rebrickable nicht drosselt. Ergebnis wird gemerkt. */
 const queue=[];let busy=false,tried=new Set();
 const ok=u=>new Promise(r=>{if(!u)return r(false);const t=new Image();t.referrerPolicy='no-referrer';t.onload=()=>r(true);t.onerror=()=>r(false);t.src=u});
-function lookup(id,img){if(tried.has(id)||!getKey())return;tried.add(id);queue.push([id,img]);pump()}
+function showImg(img,url,other){img.src=url;const pic=img.closest('.pic');pic.querySelector('.other')?.remove();
+  if(other){img.classList.remove('light');const p=cur.parts.find(x=>x.id===img.closest('.part').dataset.id);pic.insertAdjacentHTML('beforeend',`<span class="other">Foto in anderer Farbe · richtig: ${esc(p?.color)}</span>`)}}
+function lookup(id,img){const c=imgCache[id];if(c&&c.other){showImg(img,c.url,true);return}if(tried.has(id)||!getKey())return;tried.add(id);queue.push([id,img]);pump()}
 async function pump(){
   if(busy)return;busy=true;
   while(queue.length){
     const [id,img]=queue.shift();const p=cur&&cur.parts.find(x=>x.id===id);if(!p)continue;
-    let url=null;
+    let url=null,other=false;
     try{const d=await rb(API+'parts/'+encodeURIComponent(p.num)+'/colors/'+(p.cid??'')+'/');if(await ok(d.part_img_url))url=d.part_img_url;
         else for(const e of d.elements||[]){const u=CDN+'elements/'+e+'.jpg';if(await ok(u)){url=u;break}}}catch(e){}
     if(!url){await new Promise(r=>setTimeout(r,1100));
-      try{const d=await rb(API+'parts/'+encodeURIComponent(p.num)+'/');if(await ok(d.part_img_url))url=d.part_img_url}catch(e){}}
-    if(url){imgCache[id]=url;LS.set('img-cache',imgCache);if(img.isConnected)img.src=url}
+      try{const d=await rb(API+'parts/'+encodeURIComponent(p.num)+'/');if(await ok(d.part_img_url)){url=d.part_img_url;other=true}}catch(e){}}
+    if(url){imgCache[id]={url,other};LS.set('img-cache',imgCache);if(img.isConnected)showImg(img,url,other)}
     await new Promise(r=>setTimeout(r,1100));
   }
   busy=false;
