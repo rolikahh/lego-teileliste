@@ -44,6 +44,7 @@ main{padding:16px}
 .part:active{transform:scale(.97)}
 .pic{height:130px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;background:#fff;border-radius:10px}
 .pic img{max-width:100%;max-height:126px;object-fit:contain}
+.pic img.light{filter:url(#hell)}
 .need{font-size:40px;font-weight:800;line-height:1}
 .of{font-size:14px;color:var(--mute)}
 .num{font-weight:600;margin-top:6px;font-size:15px;overflow-wrap:anywhere}
@@ -95,9 +96,10 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 5 (Minus-Knopf).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 7 (bessere Bildsuche, helle Teile kontrastreicher).</p>
 </div></main>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hell" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer></filter></svg>
 <dialog id="dlg">
   <form method="dialog" id="kf">
     <h2>Rebrickable-Schlüssel</h2>
@@ -124,7 +126,30 @@ const fallback=()=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://
 
 /* Bildquellen der Reihe nach: Rebrickable-Foto, Elementfoto, Rendering, Zeichnung */
 const CDN='https://cdn.rebrickable.com/media/parts/';
-const srcs=p=>[p.img,p.el&&CDN+'elements/'+encodeURIComponent(p.el)+'.jpg',p.cid!=null&&CDN+'ldraw/'+p.cid+'/'+encodeURIComponent(p.num)+'.png',fallback(p.rgb)].filter(Boolean);
+const srcs=p=>[...new Set([imgCache[p.id],p.img,p.el&&CDN+'elements/'+encodeURIComponent(p.el)+'.jpg',p.cid!=null&&CDN+'ldraw/'+p.cid+'/'+encodeURIComponent(p.num)+'.png'].filter(Boolean))];
+const imgCache=LS.get('img-cache',{});
+/* Kein Bild gefunden: bei Rebrickable nachfragen, erst Foto in dieser Farbe, dann in irgendeiner Farbe.
+   Eine Anfrage pro Sekunde, damit Rebrickable nicht drosselt. Ergebnis wird gemerkt. */
+const queue=[];let busy=false,tried=new Set();
+const ok=u=>new Promise(r=>{if(!u)return r(false);const t=new Image();t.referrerPolicy='no-referrer';t.onload=()=>r(true);t.onerror=()=>r(false);t.src=u});
+function lookup(id,img){if(tried.has(id)||!getKey())return;tried.add(id);queue.push([id,img]);pump()}
+async function pump(){
+  if(busy)return;busy=true;
+  while(queue.length){
+    const [id,img]=queue.shift();const p=cur&&cur.parts.find(x=>x.id===id);if(!p)continue;
+    let url=null;
+    try{const d=await rb(API+'parts/'+encodeURIComponent(p.num)+'/colors/'+(p.cid??'')+'/');if(await ok(d.part_img_url))url=d.part_img_url;
+        else for(const e of d.elements||[]){const u=CDN+'elements/'+e+'.jpg';if(await ok(u)){url=u;break}}}catch(e){}
+    if(!url){await new Promise(r=>setTimeout(r,1100));
+      try{const d=await rb(API+'parts/'+encodeURIComponent(p.num)+'/');if(await ok(d.part_img_url))url=d.part_img_url}catch(e){}}
+    if(url){imgCache[id]=url;LS.set('img-cache',imgCache);if(img.isConnected)img.src=url}
+    await new Promise(r=>setTimeout(r,1100));
+  }
+  busy=false;
+}
+
+/* helle Teile (weiß, hellgrau, transparent): Schattierung verstärken, damit Kanten sichtbar werden */
+const light=rgb=>{const n=parseInt(rgb,16);return .299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255)>185};
 
 let cur=null,left={},hist=[];
 
@@ -184,13 +209,13 @@ function show(s){
     <span class="check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none"/></svg></span>
     <button class="minus" type="button" data-minus="${esc(p.id)}" aria-label="Ein Stück gefunden">−</button>
     <button class="plus" type="button" data-plus="${esc(p.id)}" aria-label="Ein Stück zurücklegen">+</button>
-    <div class="pic"><img loading="lazy" alt="${esc(p.name)}" referrerpolicy="no-referrer" src="${esc(srcs(p)[0])}" data-srcs="${esc(srcs(p).join('|'))}"></div>
+    <div class="pic"><img loading="lazy" class="${light(p.rgb)?'light':''}" alt="${esc(p.name)}" referrerpolicy="no-referrer" src="${esc(srcs(p)[0]||fallback())}" data-srcs="${esc(srcs(p).join('|'))}"></div>
     <div class="need" data-n></div><div class="of">von ${p.qty}</div>
     <div class="num">${esc(p.num)}${p.el?` <span class="of">· ${esc(p.el)}</span>`:''}</div>
     <div class="name">${esc(p.name)}</div>
     <div class="col"><span class="dot" style="background:#${esc(p.rgb)}"></span>${esc(p.color)}</div>
   </div>`).join('');
-  $('grid').querySelectorAll('img').forEach(i=>{let k=0;const l=i.dataset.srcs.split('|');i.addEventListener('error',()=>{if(++k<l.length)i.src=l[k]})});
+  $('grid').querySelectorAll('img').forEach(i=>{let k=0;const l=i.dataset.srcs.split('|').filter(Boolean);if(!l.length)lookup(i.closest('.part').dataset.id,i);i.addEventListener('error',()=>{if(++k<l.length)i.src=l[k];else{i.src=fallback();lookup(i.closest('.part').dataset.id,i)}})});
   render();
 }
 
