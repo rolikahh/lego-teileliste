@@ -65,6 +65,8 @@ main{padding:8px}
 .plus,.minus{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;line-height:1;z-index:1}
 .minus{right:auto;left:4px}
 .part.done{order:1}
+.star{position:absolute;z-index:3;pointer-events:none;font-size:18px;color:#ffc400;text-shadow:0 0 2px #b07a00;animation:fly .42s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(var(--r));opacity:0}}
 .part.vanish{animation:vanish .33s ease-in forwards;pointer-events:none}
 @keyframes vanish{0%{transform:none}12%{transform:rotate(-5deg)}24%{transform:rotate(5deg)}36%{transform:rotate(-3deg)}48%{transform:rotate(0);opacity:1}100%{transform:scale(.15);opacity:0}}
 .part.done{border-color:var(--ok);background:light-dark(#eaf7ef,#13261a)}
@@ -112,7 +114,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 13 (mittlere Kastengröße).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 14 (Sterne beim Finden).</p>
 </div></main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hell" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer></filter></svg>
@@ -263,7 +265,18 @@ function change(id,d){
     vanishing.add(id);el.classList.add('vanish');
     setTimeout(()=>{vanishing.delete(id);el.classList.remove('vanish');render()},330);
   }
+  else if(d<0&&v>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)stars($('grid').querySelector(`[data-id="${CSS.escape(id)}"]`));
   render();
+}
+/* Ein Stück gefunden, aber noch nicht fertig: ein paar Sterne steigen auf und verpuffen (500 ms) */
+function stars(el){
+  for(let i=0;i<6;i++){
+    const st=document.createElement('span');st.className='star';st.textContent='★';
+    st.style.left=(20+Math.random()*60)+'%';st.style.top=(30+Math.random()*30)+'%';
+    st.style.setProperty('--dx',(Math.random()*50-25)+'px');st.style.setProperty('--dy',-(50+Math.random()*50)+'px');
+    st.style.setProperty('--r',(Math.random()*180-90)+'deg');st.style.animationDelay=(Math.random()*80)+'ms';
+    el.appendChild(st);setTimeout(()=>st.remove(),520);
+  }
 }
 
 function renderRecent(){
