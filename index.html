@@ -42,8 +42,8 @@ main{padding:16px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .part{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;text-align:center;transition:transform .08s,border-color .2s}
 .part:active{transform:scale(.97)}
-.pic{height:100px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;background:#fff;border-radius:10px}
-.pic img{max-width:100%;max-height:96px;object-fit:contain}
+.pic{height:130px;display:flex;align-items:center;justify-content:center;margin-bottom:6px;background:#fff;border-radius:10px}
+.pic img{max-width:100%;max-height:126px;object-fit:contain}
 .need{font-size:40px;font-weight:800;line-height:1}
 .of{font-size:14px;color:var(--mute)}
 .num{font-weight:600;margin-top:6px;font-size:15px;overflow-wrap:anywhere}
@@ -121,6 +121,10 @@ const getKey=()=>LS.get('rb-key','');
 /* Ersatzbild, wenn Rebrickable kein Foto hat: Platte in der Teilefarbe */
 const fallback=rgb=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><rect x="10" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="34" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="58" y="4" width="12" height="6" fill="#${rgb}" stroke="#0006"/><rect x="2" y="10" width="76" height="22" rx="2" fill="#${rgb}" stroke="#0006"/></svg>`);
 
+/* Bildquellen der Reihe nach: Rebrickable-Foto, Elementfoto, Rendering, Zeichnung */
+const CDN='https://cdn.rebrickable.com/media/parts/';
+const srcs=p=>[p.img,p.el&&CDN+'elements/'+encodeURIComponent(p.el)+'.jpg',p.cid!=null&&CDN+'ldraw/'+p.cid+'/'+encodeURIComponent(p.num)+'.png',fallback(p.rgb)].filter(Boolean);
+
 let cur=null,left={},hist=[];
 
 const norm=n=>{n=String(n).trim();return /-\d+$/.test(n)?n:n+'-1'};
@@ -144,7 +148,7 @@ async function fetchSet(num){
   const map=new Map();
   for(const p of parts){if(p.is_spare)continue;
     const id=p.part.part_num+'_'+p.color.id;
-    const e=map.get(id)||{id,num:p.part.part_num,el:p.element_id||'',name:p.part.name,img:p.part_img_url||'',color:p.color.name,rgb:p.color.rgb||'cccccc',qty:0};
+    const e=map.get(id)||{id,num:p.part.part_num,el:p.element_id||'',cid:p.color.id,name:p.part.name,img:p.part_img_url||'',color:p.color.name,rgb:p.color.rgb||'cccccc',qty:0};
     e.qty+=p.quantity;map.set(id,e)}
   const list=[...map.values()].sort((a,b)=>a.color.localeCompare(b.color)||a.name.localeCompare(b.name));
   return {num:info.set_num,name:info.name,year:info.year,img:info.set_img_url||'',parts:list,loaded:Date.now()};
@@ -178,13 +182,13 @@ function show(s){
   $('grid').innerHTML=s.parts.map(p=>`<div class="part" role="button" tabindex="0" data-id="${esc(p.id)}">
     <span class="check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none"/></svg></span>
     <button class="plus" type="button" data-plus="${esc(p.id)}" aria-label="Ein Stück zurücklegen">+</button>
-    <div class="pic"><img loading="lazy" alt="" src="${esc(p.img||fallback(p.rgb))}" data-fb="${esc(fallback(p.rgb))}"></div>
+    <div class="pic"><img loading="lazy" alt="${esc(p.name)}" referrerpolicy="no-referrer" src="${esc(srcs(p)[0])}" data-srcs="${esc(srcs(p).join('|'))}"></div>
     <div class="need" data-n></div><div class="of">von ${p.qty}</div>
     <div class="num">${esc(p.num)}${p.el?` <span class="of">· ${esc(p.el)}</span>`:''}</div>
     <div class="name">${esc(p.name)}</div>
     <div class="col"><span class="dot" style="background:#${esc(p.rgb)}"></span>${esc(p.color)}</div>
   </div>`).join('');
-  $('grid').querySelectorAll('img').forEach(i=>i.addEventListener('error',()=>{if(i.src!==i.dataset.fb)i.src=i.dataset.fb},{once:true}));
+  $('grid').querySelectorAll('img').forEach(i=>{let k=0;const l=i.dataset.srcs.split('|');i.addEventListener('error',()=>{if(++k<l.length)i.src=l[k]})});
   render();
 }
 
