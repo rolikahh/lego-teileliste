@@ -50,11 +50,12 @@ main{padding:16px}
 .name{font-size:13px;color:var(--mute);line-height:1.3}
 .col{display:inline-flex;gap:5px;align-items:center;font-size:13px;margin-top:4px}
 .dot{width:12px;height:12px;border-radius:50%;border:1px solid #0005;flex:none}
-.plus{position:absolute;top:6px;right:6px;min-height:36px;width:36px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;z-index:1}
+.plus,.minus{position:absolute;top:6px;right:6px;min-height:36px;width:36px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;z-index:1}
+.minus{right:auto;left:6px}
 .part.done{border-color:var(--ok);background:light-dark(#eaf7ef,#13261a)}
 .part.done .need{color:var(--ok)}
 .part.done .pic{opacity:.45}
-.check{display:none;position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:var(--ok);color:#fff;align-items:center;justify-content:center;z-index:1}
+.check{display:none;position:absolute;top:10px;left:calc(50% - 14px);width:28px;height:28px;border-radius:50%;background:var(--ok);color:#fff;align-items:center;justify-content:center;z-index:1}
 .part.done .check{display:flex}
 .hide-done .part.done{display:none}
 .note{color:var(--mute);font-size:14px;max-width:70ch;margin:20px 0 0}
@@ -94,7 +95,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 4 (Fotos, X bei fehlendem Foto).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 5 (Minus-Knopf).</p>
 </div></main>
 
 <dialog id="dlg">
@@ -181,6 +182,7 @@ function show(s){
   $('bar').hidden=false;
   $('grid').innerHTML=s.parts.map(p=>`<div class="part" role="button" tabindex="0" data-id="${esc(p.id)}">
     <span class="check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none"/></svg></span>
+    <button class="minus" type="button" data-minus="${esc(p.id)}" aria-label="Ein Stück gefunden">−</button>
     <button class="plus" type="button" data-plus="${esc(p.id)}" aria-label="Ein Stück zurücklegen">+</button>
     <div class="pic"><img loading="lazy" alt="${esc(p.name)}" referrerpolicy="no-referrer" src="${esc(srcs(p)[0])}" data-srcs="${esc(srcs(p).join('|'))}"></div>
     <div class="need" data-n></div><div class="of">von ${p.qty}</div>
@@ -217,6 +219,7 @@ function renderRecent(){
 
 $('grid').addEventListener('click',e=>{
   const pl=e.target.closest('[data-plus]');if(pl){change(pl.dataset.plus,1);return}
+  const mi=e.target.closest('[data-minus]');if(mi){change(mi.dataset.minus,-1);return}
   const c=e.target.closest('.part');if(c)change(c.dataset.id,-1);
 });
 $('grid').addEventListener('keydown',e=>{const c=e.target.closest('.part');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();change(c.dataset.id,-1)}});
