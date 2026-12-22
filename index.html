@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible,.part:focus-visible{outline:3px solid v
 .sethead img{width:44px;height:32px;object-fit:contain;background:#fff;border-radius:8px}
 .set{font-weight:800;font-size:15px;line-height:1.2}
 .sub{font-size:13px;color:var(--mute)}
-.prog{flex:1 1 100%}
+.prog{flex:1 1 100%}.sethead{flex:1}
 .track{position:relative;height:26px;border-radius:10px;background:var(--line);overflow:hidden}
 .t2{height:22px;margin-top:4px}.t2 .fill{background:#2a7de1}.t2 .tlab{font-size:13px}
 .toolbar{padding:4px 12px 0}
@@ -74,6 +74,11 @@ main{padding:8px}
 .mfill{height:100%;width:0;background:#151515;transition:width .2s}
 .star{position:absolute;z-index:3;pointer-events:none;font-size:18px;color:#ffc400;text-shadow:0 0 2px #b07a00;animation:fly .42s ease-out forwards}
 @keyframes fly{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(var(--r));opacity:0}}
+.part.back{animation:vanish .33s ease-out reverse}
+.part.pulse{animation:pulse .28s ease-out}
+@keyframes pulse{50%{transform:scale(.92)}}
+#undo{flex:none;min-height:36px;padding:4px 12px;font-size:14px;border-width:2px}
+#undo:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .part.vanish{animation:vanish .33s ease-in forwards;pointer-events:none}
 @keyframes vanish{0%{transform:none}12%{transform:rotate(-5deg)}24%{transform:rotate(5deg)}36%{transform:rotate(-3deg)}48%{transform:rotate(0);opacity:1}100%{transform:scale(.15);opacity:0}}
 .part.done{border-color:var(--ok);background:light-dark(#eaf7ef,#13261a)}
@@ -111,6 +116,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <div class="bar" id="bar" hidden><div class="wrap">
   <div class="sethead"><img id="setimg" alt=""><div><div class="set" id="settitle"></div><div class="sub" id="setsub"></div></div></div>
+  <button class="alt" id="undo" type="button">↶ Rückgängig <span id="ucount"></span></button>
   <div class="prog">
     <div class="track"><div class="fill" id="fill"></div><div class="tlab" id="tlab"></div></div>
     <div class="track t2"><div class="fill" id="fill2"></div><div class="tlab" id="tlab2"></div></div>
@@ -118,13 +124,12 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 </div></div>
 <div class="toolbar" id="toolbar" hidden><div class="wrap tools">
     <label><input type="checkbox" id="hidedone"> Fertige ausblenden</label>
-    <button class="alt" id="undo" type="button">Rückgängig</button>
     <button class="alt" id="reset" type="button">Zurücksetzen</button>
 </div></div>
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 17 (Knopf „Stand laden“).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 18 (Rückgängig mit 10 Schritten).</p>
 </div></main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hell" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer></filter></svg>
@@ -283,14 +288,14 @@ function render(){
   $('tlab').textContent=`Teile: ${got} von ${tot} · ${pc(got,tot)} %`;
   $('fill2').style.width=pc(done,n)+'%';
   $('tlab2').textContent=`Sorten: ${done} von ${n} fertig · ${pc(done,n)} %`;
-  $('undo').disabled=!hist.length;
+  $('undo').disabled=!hist.length;$('ucount').textContent=hist.length?'('+hist.length+')':'';
   LS.set('prog-'+cur.num,left);updDot();
 }
 
 function change(id,d){
   const p=cur.parts.find(x=>x.id===id);if(!p)return;
   const v=Math.max(0,Math.min(p.qty,left[id]+d));if(v===left[id])return;
-  const was=left[id];hist.push([id,was]);left[id]=v;
+  const was=left[id];hist.push([id,was]);if(hist.length>10)hist.shift();left[id]=v;
   /* Teil komplett: kurz wackeln und schrumpfen (330 ms), dann wandert es nach unten */
   if(v===0&&was>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const el=$('grid').querySelector(`[data-id="${CSS.escape(id)}"]`);
@@ -301,12 +306,12 @@ function change(id,d){
   render();
 }
 /* Ein Stück gefunden, aber noch nicht fertig: ein paar Sterne steigen auf und verpuffen (500 ms) */
-function stars(el){
+function stars(el,rev){
   for(let i=0;i<6;i++){
     const st=document.createElement('span');st.className='star';st.textContent='★';
     st.style.left=(20+Math.random()*60)+'%';st.style.top=(30+Math.random()*30)+'%';
     st.style.setProperty('--dx',(Math.random()*50-25)+'px');st.style.setProperty('--dy',-(50+Math.random()*50)+'px');
-    st.style.setProperty('--r',(Math.random()*180-90)+'deg');st.style.animationDelay=(Math.random()*80)+'ms';
+    st.style.setProperty('--r',(Math.random()*180-90)+'deg');st.style.animationDelay=(Math.random()*80)+'ms';if(rev)st.style.animationDirection='reverse';
     el.appendChild(st);setTimeout(()=>st.remove(),520);
   }
 }
@@ -324,7 +329,20 @@ $('grid').addEventListener('click',e=>{
 $('grid').addEventListener('keydown',e=>{const c=e.target.closest('.part');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();change(c.dataset.id,-1)}});
 $('recent').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(b)load(b.dataset.set)});
 $('f').addEventListener('submit',e=>{e.preventDefault();load($('setnr').value)});
-$('undo').addEventListener('click',()=>{const h=hist.pop();if(h){left[h[0]]=h[1];render()}});
+/* Rückgängig (bis zu 10 Schritte): Kasten ins Bild holen und die Animation rückwärts zeigen */
+$('undo').addEventListener('click',()=>{
+  const h=hist.pop();if(!h)return;const [id,old]=h,now=left[id];left[id]=old;render();
+  const el=$('grid').querySelector(`[data-id="${CSS.escape(id)}"]`);if(!el)return;
+  const r=el.getBoundingClientRect(),top=$('bar').getBoundingClientRect().bottom;
+  const off=r.top<top||r.bottom>innerHeight;
+  if(off)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  setTimeout(()=>{
+    if(now===0&&old>0){el.classList.remove('back');void el.offsetWidth;el.classList.add('back');setTimeout(()=>el.classList.remove('back'),340)}
+    else if(old>now)stars(el,true);
+    else{el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');setTimeout(()=>el.classList.remove('pulse'),300)}
+  },off?350:0);
+});
 let armed=0;
 $('reset').addEventListener('click',()=>{
   if(!armed){armed=1;$('reset').textContent='Wirklich zurücksetzen?';setTimeout(()=>{armed=0;$('reset').textContent='Zurücksetzen'},3000);return}
