@@ -98,12 +98,13 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
     <h1>Teile-Abhakliste</h1>
     <form id="f">
       <input id="setnr" autocomplete="off" placeholder="Setnummer" aria-label="Setnummer">
-      <button type="submit" id="go">Laden</button>
+      <button type="submit" id="go">Set suchen</button>
     </form>
     <button class="alt" id="keybtn" type="button">Schlüssel</button>
-    <button class="alt" id="databtn" type="button">Sichern<span class="dotw" id="bdot" hidden></span></button>
+    <button class="alt" id="databtn" type="button">Stand sichern<span class="dotw" id="bdot" hidden></span></button>
+    <button class="alt" id="loadbtn" type="button">Stand laden</button>
   </div>
-  <div id="warn" class="warn" role="alert" hidden>Achtung: Dein Fortschritt kann in diesem Browser gerade nicht gespeichert werden (z. B. im privaten Tab oder bei vollem Speicher). Bitte über „Sichern“ eine Datei anlegen.</div>
+  <div id="warn" class="warn" role="alert" hidden>Achtung: Dein Fortschritt kann in diesem Browser gerade nicht gespeichert werden (z. B. im privaten Tab oder bei vollem Speicher). Bitte über „Stand sichern“ eine Datei anlegen.</div>
   <div id="msg" role="status"></div>
   <div id="recent"></div>
 </div></header>
@@ -123,7 +124,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 
 <main><div class="wrap">
   <div id="grid"></div>
-  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 16 (Sichern und Laden).</p>
+  <p class="note">Antippen oder das kleine − zieht ein Stück ab, das kleine + legt eins zurück. Ersatzteile (Spare Parts) sind nicht mitgezählt. Teiledaten und Bilder: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>. Antippen der Karte zieht ebenfalls ein Stück ab. Geladene Sets und dein Fortschritt bleiben auf diesem Gerät gespeichert und funktionieren danach auch offline. App-Version 17 (Knopf „Stand laden“).</p>
 </div></main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="hell" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent="2"/><feFuncG type="gamma" exponent="2"/><feFuncB type="gamma" exponent="2"/></feComponentTransfer></filter></svg>
@@ -362,15 +363,17 @@ $('bsave').addEventListener('click',async()=>{
   $('dmsg').textContent=`Datei „${name}“ angelegt. Sie liegt in deinem Download-Ordner (iPad/iPhone: App „Dateien“ → Downloads).`;
 });
 $('bload').addEventListener('click',()=>$('bfile').click());
+$('loadbtn').addEventListener('click',()=>$('bfile').click());
+const bmsg=t=>{$('dmsg').textContent=t;$('msg').textContent=$('ddlg').open?'':t};
 $('bfile').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
     const j=JSON.parse(await f.text());if(j.app!=='teileliste'||!j.data)throw 0;
     let n=0;for(const[k,v]of Object.entries(j.data))if(BKEYS(k)&&!k.startsWith('set-')){if(!LS.set(k,v))throw 1;n++}
     for(const[k,v]of Object.entries(j.data))if(k.startsWith('set-'))LS.set(k,v);
-    $('dmsg').textContent=`Stand vom ${fmt(j.created)} geladen.`;
+    bmsg(`Stand vom ${fmt(j.created)} geladen.`);
     renderRecent();updDot();const r=LS.get('recent',[])[0];if(r)load(r.num);
-  }catch(x){$('dmsg').textContent=x===1?'Laden fehlgeschlagen: der Browser-Speicher ist voll oder gesperrt.':'Diese Datei ist keine Sicherung der Teile-Abhakliste.'}
+  }catch(x){bmsg(x===1?'Laden fehlgeschlagen: der Browser-Speicher ist voll oder gesperrt.':'Diese Datei ist keine Sicherung der Teile-Abhakliste.')}
 });
 addEventListener('pointerdown',askPersist,{once:true});askPersist();
 
